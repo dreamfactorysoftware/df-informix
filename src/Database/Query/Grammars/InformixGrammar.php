@@ -2,17 +2,28 @@
 
 namespace DreamFactory\Core\Informix\Database\Query\Grammars;
 
+use DreamFactory\Core\Exceptions\BadRequestException;
 use Illuminate\Database\Query\Grammars\Grammar;
 use Illuminate\Database\Query\Builder;
 
 class InformixGrammar extends Grammar
 {
     /**
+     * Informix identifier syntax: a letter or underscore, followed by letters, digits,
+     * underscores or dollar signs. Letters outside ASCII (GLS locales) are included.
+     */
+    const IDENTIFIER_PATTERN = '/\A[\p{L}_][\p{L}\p{M}\p{Nd}_$]*\z/u';
+
+    /**
      * Wrap a single string in keyword identifiers.
+     *
+     * Informix reads double-quoted names as identifiers only when DELIMIDENT is set,
+     * so names are written as plain identifiers and each one follows the identifier syntax.
      *
      * @param  string $value
      *
      * @return string
+     * @throws BadRequestException
      */
     protected function wrapValue($value)
     {
@@ -20,7 +31,17 @@ class InformixGrammar extends Grammar
             return $value;
         }
 
-        return str_replace('"', '""', $value);
+        $value = (string)$value;
+        if (1 !== preg_match(static::IDENTIFIER_PATTERN, $value)) {
+            // the name is shown on one line, as valid UTF-8
+            $shown = addcslashes(mb_scrub($value, 'UTF-8'), "\0..\37\177\\");
+            throw new BadRequestException(
+                "Invalid identifier '$shown'. Informix identifiers start with a letter or underscore, " .
+                'followed by letters, digits, underscores or dollar signs.'
+            );
+        }
+
+        return $value;
     }
 
     /**

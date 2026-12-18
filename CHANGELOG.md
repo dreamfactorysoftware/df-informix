@@ -3,6 +3,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Changed
+- Table and column names in Informix queries follow the Informix identifier syntax: a letter or
+  underscore, followed by letters, digits, underscores or dollar signs. Requests that name other
+  identifiers return 400 "Invalid identifier '...'". Values are bound as query parameters.
+- Field aliases set in the schema of an Informix table follow the same identifier syntax, for
+  example `order_state`.
 
 ## [0.7.1] - 2026-11-18
 - The connector runs on Laravel 13 (grammar wiring and schema signatures).
